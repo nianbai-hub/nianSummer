@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>对你有话说</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(180deg, #070b1f 0%, #121833 35%, #1e1245 65%, #120a24 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      color: #eee;
+      overflow-x: hidden;
+    }
+
+    #meteorCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .page {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      padding: 40px 32px 64px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* ── 左侧代码 ── */
+    .code-panel {
+      flex: 1;
+      min-width: 0;
+      max-width: 520px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13.5px;
+      line-height: 1.72;
+      color: #e8e8e8;
+    }
+
+    .code-line { white-space: pre-wrap; word-break: break-word; }
+    .code-line .cmt { color: #6fcf97; }
+    .code-line .kw { color: #ff8fab; font-weight: 700; }
+    .code-line .fn { color: #e8e8e8; }
+    .code-line .str { color: #7eb8ff; }
+    .code-line .var { color: #ffe082; }
+    .code-line .bool { color: #ff8fab; font-weight: 700; }
+
+    /* ── 右侧花圈 ── */
+    .heart-panel {
+      flex-shrink: 0;
+      width: min(560px, 44vw);
+      height: min(560px, 44vw);
+      min-width: 320px;
+      min-height: 320px;
+      position: relative;
+    }
+
+    .heart-flowers {
+      position: absolute;
+      inset: -16px;
+      pointer-events: none;
+    }
+
+    .petal {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .petal svg {
+      display: block;
+      filter: drop-shadow(0 1px 1px rgba(0,0,0,0.08));
+    }
+
+    .heart-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 22% 14% 18%;
+      z-index: 2;
+    }
+
+    .heart-text .lead {
+      font-size: clamp(13px, 1.6vw, 16px);
+      color: #f0f0f0;
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
+    .timer {
+      font-size: clamp(12px, 1.4vw, 15px);
+      color: #ddd;
+      line-height: 2;
+      margin-bottom: 10px;
+    }
+
+    .timer .num {
+      font-size: clamp(20px, 2.8vw, 30px);
+      font-weight: 700;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .heart-text .tail {
+      font-size: clamp(12px, 1.4vw, 15px);
+      color: #ddd;
+    }
+
+    .back {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      font-size: 14px;
+      color: #ffb3c6;
+      text-decoration: none;
+      opacity: 0.85;
+    }
+
+    .back:hover { opacity: 1; }
+
+    @media (max-width: 900px) {
+      .page {
+        flex-direction: column;
+        padding: 32px 20px 72px;
+        gap: 36px;
+      }
+
+      .code-panel {
+        max-width: 100%;
+        font-size: 12px;
+      }
+
+      .heart-panel {
+        width: min(420px, 88vw);
+        height: min(420px, 88vw);
+        min-width: 0;
+        min-height: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="meteorCanvas"></canvas>
+  <div class="page">
+    <div class="code-panel" id="codePanel"></div>
+
+    <div class="heart-panel">
+      <div class="heart-flowers" id="heartFlowers"></div>
+      <div class="heart-text">
+        <p class="lead" id="leadText"></p>
+        <p class="timer" id="timer"></p>
+        <p class="tail">Love u forever and ever.</p>
+      </div>
+    </div>
+  </div>
+
+  <a class="back" href="index.html">← 返回清凉站</a>
+
+  <script>
+    const CONFIG = {
+      name: 'Qian',
+      boy: '小周同学',
+      girl: '小钱同学',
+      startDate: '2022-02-14T00:00:00',
+    };
+
+    function hlCmt(t) { return '<span class="cmt">' + t + '</span>'; }
+    function hlCall(n, a) { return '<span class="fn">' + n + '</span>(' + a + ')'; }
+
+    const CODE_HTML = [
+      hlCmt('##'),
+      hlCmt('# I am a programmer,'),
+      hlCmt("# so I write code to celebrate Valentine's Day in coder's way."),
+      hlCmt('##'),
+      'i = <span class="fn">Boy</span>(<span class="str">"' + CONFIG.boy + '"</span>);',
+      'u = <span class="fn">Girl</span>(<span class="str">"' + CONFIG.girl + '"</span>);',
+      hlCmt('# 2 14, 2021, I meet you because of PyCon 2022.'),
+      'i.<span class="fn">meet</span>(u)',
+      hlCmt('# Afterwards, I confessed to you.'),
+      'i.<span class="fn">confess</span>(u)',
+      hlCmt('# 2 14, 2022, You became my girlfriend.'),
+      'u.<span class="fn">accepted</span>(i)',
+      hlCmt('# Since then, we spent harmony happiness life every day.'),
+      hlCall('happy', 'u, i'),
+      hlCmt('# We enjoy studying together.'),
+      hlCall('study', 'u, i'),
+      hlCmt('# We enjoy cuisine together.'),
+      hlCall('dine', 'u, i'),
+      hlCmt('# We enjoy appointment together.'),
+      hlCall('appoint', 'u, i'),
+      hlCmt('# We enjoy vacation together.'),
+      hlCall('vacation', 'u, i'),
+      hlCmt('# Sometimes there are a few conflicts between us.'),
+      hlCall('conflict', 'u, i, sometimes=<span class="bool">True</span>'),
+      hlCmt('# But we are getting more and more in harmony together.'),
+      'u.<span class="fn">in_harmony_with</span>(i)',
+      'i.<span class="fn">in_harmony_with</span>(u)',
+      hlCmt('# You are the greatest love of my life.'),
+      '<span class="kw">while</span> <span class="bool">True</span>:',
+      '&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">if</span> u.<span class="fn">with</span>(i):',
+      '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;u = <span class="var">everything</span>',
+      '&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">else</span>:',
+      '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;everything = u',
+      hlCmt('# Waiting me marries you, we will be the happiest couple in the world.'),
+      'i.<span class="fn">marry</span>(u, in_the_future=<span class="bool">True</span>)',
+      'i.<span class="fn">live_happily_forever_with</span>(u)',
+      hlCmt('# I love you forever.'),
+    ];
+
+    const FLOWER_COLORS = ['#e91e8c', '#f06292', '#ff7043', '#ffb74d', '#ec407a', '#ff8a65', '#f48fb1'];
+    const PETAL_COUNT = 140;
+    const PATH_PERIOD_MS = 26000;
+
+    const codePanel = document.getElementById('codePanel');
+    const heartFlowers = document.getElementById('heartFlowers');
+    const leadText = document.getElementById('leadText');
+    const timerEl = document.getElementById('timer');
+
+    var petals = [];
+    var heartGeom = null;
+    var pathPhase = 0;
+    var animStart = 0;
+    var motionEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    CODE_HTML.forEach(function (html) {
+      const div = document.createElement('div');
+      div.className = 'code-line';
+      div.innerHTML = html || '&nbsp;';
+      codePanel.appendChild(div);
+    });
+
+    leadText.textContent = CONFIG.name + ', I have fallen in love with you for';
+
+    function flowerSvg(size, color) {
+      var s = size;
+      return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 20 20">' +
+        '<circle cx="10" cy="4" r="3.2" fill="' + color + '"/>' +
+        '<circle cx="4.5" cy="9" r="3.2" fill="' + color + '"/>' +
+        '<circle cx="15.5" cy="9" r="3.2" fill="' + color + '"/>' +
+        '<circle cx="6.5" cy="15" r="3.2" fill="' + color + '"/>' +
+        '<circle cx="13.5" cy="15" r="3.2" fill="' + color + '"/>' +
+        '<circle cx="10" cy="10" r="2.4" fill="#fff8e1"/>' +
+        '</svg>';
+    }
+
+    function heartPoint(t, geom) {
+      var hx = 16 * Math.pow(Math.sin(t), 3);
+      var hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+      return {
+        x: geom.cx + hx * geom.scale * 0.50,
+        y: geom.cy + hy * geom.scale * 0.50,
+      };
+    }
+
+    function placePetal(petal, t) {
+      var pt = heartPoint(t, heartGeom);
+      var pt2 = heartPoint(t + 0.04, heartGeom);
+      var angle = Math.atan2(pt2.y - pt.y, pt2.x - pt.x) * 180 / Math.PI;
+      petal.el.style.left = pt.x + 'px';
+      petal.el.style.top = pt.y + 'px';
+      petal.el.style.transform = 'translate(-50%, -50%) rotate(' + (angle + 90) + 'deg)';
+    }
+
+    function buildHeart() {
+      heartFlowers.innerHTML = '';
+      petals = [];
+      var w = heartFlowers.offsetWidth;
+      var h = heartFlowers.offsetHeight;
+      heartGeom = {
+        cx: w / 2,
+        cy: h / 2 + 10,
+        scale: Math.min(w, h) / 24,
+      };
+
+      for (var i = 0; i < PETAL_COUNT; i++) {
+        var baseT = (Math.PI * 2 * i) / PETAL_COUNT;
+        var el = document.createElement('span');
+        el.className = 'petal';
+        var size = 11 + (i % 3);
+        var color = FLOWER_COLORS[i % FLOWER_COLORS.length];
+        el.innerHTML = flowerSvg(size, color);
+        el.style.opacity = '0.9';
+        heartFlowers.appendChild(el);
+        petals.push({ el: el, baseT: baseT });
+        placePetal(petals[petals.length - 1], baseT + pathPhase);
+      }
+    }
+
+    function animateFlowers(time) {
+      if (motionEnabled && heartGeom) {
+        if (!animStart) animStart = time;
+        pathPhase = ((time - animStart) % PATH_PERIOD_MS) / PATH_PERIOD_MS * Math.PI * 2;
+        for (var i = 0; i < petals.length; i++) {
+          placePetal(petals[i], petals[i].baseT + pathPhase);
+        }
+      }
+      requestAnimationFrame(animateFlowers);
+    }
+
+    function pad(n) {
+      return n < 10 ? '0' + n : String(n);
+    }
+
+    function updateTimer() {
+      var start = new Date(CONFIG.startDate).getTime();
+      var diff = Math.max(0, Date.now() - start);
+      var sec = Math.floor(diff / 1000) % 60;
+      diff -= sec * 1000;
+      var min = Math.floor(diff / 60000) % 60;
+      diff -= min * 60000;
+      var hr = Math.floor(diff / 3600000) % 24;
+      diff -= hr * 3600000;
+      var days = Math.floor(diff / 86400000);
+
+      timerEl.innerHTML =
+        '<span class="num">' + days + '</span> days ' +
+        '<span class="num">' + pad(hr) + '</span> hours ' +
+        '<span class="num">' + pad(min) + '</span> minutes ' +
+        '<span class="num">' + pad(sec) + '</span> seconds';
+    }
+
+    buildHeart();
+    updateTimer();
+    setInterval(updateTimer, 1000);
+    requestAnimationFrame(animateFlowers);
+    window.addEventListener('resize', buildHeart);
+
+    (function initMeteorShower() {
+      var canvas = document.getElementById('meteorCanvas');
+      if (!canvas) return;
+      var ctx = canvas.getContext('2d');
+      var stars = [];
+      var meteors = [];
+      var meteorEnabled = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        stars = [];
+        var count = Math.floor((canvas.width * canvas.height) / 9000);
+        for (var i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * canvas.width,
+            y: Math.random() * canvas.height,
+            r: Math.random() * 1.3 + 0.2,
+            base: Math.random() * 0.5 + 0.3,
+            phase: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      function spawnMeteor() {
+        var fromTop = Math.random() < 0.65;
+        meteors.push({
+          x: Math.random() * canvas.width * 1.3,
+          y: fromTop ? Math.random() * canvas.height * 0.35 : Math.random() * canvas.height * 0.6,
+          vx: -(Math.random() * 4 + 6),
+          vy: Math.random() * 3 + 5,
+          len: Math.random() * 90 + 70,
+          life: 1,
+          decay: Math.random() * 0.012 + 0.008,
+        });
+      }
+
+      function drawStars(time) {
+        for (var i = 0; i < stars.length; i++) {
+          var s = stars[i];
+          var alpha = s.base + Math.sin(time * 0.002 + s.phase) * 0.25;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+          ctx.fill();
+        }
+      }
+
+      function drawMeteors() {
+        for (var i = meteors.length - 1; i >= 0; i--) {
+          var m = meteors[i];
+          var speed = Math.sqrt(m.vx * m.vx + m.vy * m.vy);
+          var nx = m.vx / speed;
+          var ny = m.vy / speed;
+          var x2 = m.x - nx * m.len;
+          var y2 = m.y - ny * m.len;
+          var grad = ctx.createLinearGradient(m.x, m.y, x2, y2);
+          grad.addColorStop(0, 'rgba(255,255,255,' + m.life + ')');
+          grad.addColorStop(0.2, 'rgba(200,220,255,' + (m.life * 0.7) + ')');
+          grad.addColorStop(1, 'rgba(200,220,255,0)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(m.x, m.y);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+
+          m.x += m.vx;
+          m.y += m.vy;
+          m.life -= m.decay;
+
+          if (m.life <= 0 || m.x < -120 || m.y > canvas.height + 120) {
+            meteors.splice(i, 1);
+          }
+        }
+      }
+
+      function animateMeteors(time) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawStars(time);
+        if (meteorEnabled) {
+          if (Math.random() < 0.045) spawnMeteor();
+          drawMeteors();
+        }
+        requestAnimationFrame(animateMeteors);
+      }
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      requestAnimationFrame(animateMeteors);
+    })();
+  </script>
+</body>
+</html>

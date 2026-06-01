@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>夏日清凉小风扇</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #fafafa;
+      color: #333;
+      padding: 24px;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    body.dark {
+      background: #1a1a2e;
+      color: #e0e0e0;
+    }
+
+    .page {
+      text-align: center;
+      max-width: 360px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      letter-spacing: 1px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      opacity: 0.55;
+      margin-bottom: 20px;
+    }
+
+    .theme-btn {
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      margin-bottom: 32px;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+    }
+
+    .sound-btn {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      margin-left: 8px;
+      opacity: 0.7;
+      transition: opacity 0.2s;
+      vertical-align: middle;
+    }
+
+    .sound-btn:hover { opacity: 1; }
+    .sound-btn.muted { opacity: 0.35; }
+
+    .fan-wrap {
+      position: relative;
+      width: 220px;
+      height: 280px;
+      margin: 0 auto 40px;
+    }
+
+    .fan-head {
+      width: 200px;
+      height: 200px;
+      margin: 0 auto;
+      border: 3px solid currentColor;
+      border-radius: 50%;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .fan-grille {
+      position: absolute;
+      inset: 12px;
+      border: 2px solid currentColor;
+      border-radius: 50%;
+      opacity: 0.3;
+    }
+
+    .fan-blades {
+      width: 140px;
+      height: 140px;
+      position: relative;
+    }
+
+    .fan-blades.spinning {
+      animation: spin linear infinite;
+    }
+
+    .fan-blades.speed-1 { animation-duration: 1.2s; }
+    .fan-blades.speed-2 { animation-duration: 0.6s; }
+    .fan-blades.speed-3 { animation-duration: 0.3s; }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .blade {
+      position: absolute;
+      width: 56px;
+      height: 22px;
+      background: currentColor;
+      border-radius: 50% 50% 40% 40%;
+      top: 50%;
+      left: 50%;
+      transform-origin: 0% 50%;
+      margin-top: -11px;
+    }
+
+    .blade:nth-child(1) { transform: rotate(0deg) translateX(8px); }
+    .blade:nth-child(2) { transform: rotate(120deg) translateX(8px); }
+    .blade:nth-child(3) { transform: rotate(240deg) translateX(8px); }
+
+    .fan-hub {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: currentColor;
+      border-radius: 50%;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+    }
+
+    .fan-neck {
+      width: 4px;
+      height: 50px;
+      background: currentColor;
+      margin: 0 auto;
+    }
+
+    .fan-base {
+      width: 80px;
+      height: 8px;
+      background: currentColor;
+      border-radius: 4px;
+      margin: 0 auto;
+    }
+
+    .wind {
+      position: absolute;
+      bottom: 60px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .wind.active { opacity: 0.4; }
+
+    .wind span {
+      display: block;
+      width: 20px;
+      height: 3px;
+      background: currentColor;
+      border-radius: 2px;
+      animation: breeze 0.8s ease-in-out infinite;
+    }
+
+    .wind span:nth-child(2) { animation-delay: 0.15s; }
+    .wind span:nth-child(3) { animation-delay: 0.3s; }
+
+    @keyframes breeze {
+      0%, 100% { transform: translateX(0); opacity: 0.3; }
+      50% { transform: translateX(12px); opacity: 1; }
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: nowrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 48px;
+      padding: 6px 10px;
+      background: rgba(0, 0, 0, 0.04);
+      border-radius: 999px;
+      width: fit-content;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    body.dark .controls {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .ctrl-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: #555;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    body.dark .ctrl-btn {
+      background: #2a2a3e;
+      color: #ccc;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    .ctrl-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+    }
+
+    .ctrl-btn.power-on.active {
+      background: #4caf50;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(76, 175, 80, 0.4);
+    }
+
+    .ctrl-btn.power-off.active {
+      background: #616161;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .ctrl-btn.speed.active {
+      background: #42a5f5;
+      color: #fff;
+      box-shadow: 0 2px 10px rgba(66, 165, 245, 0.4);
+    }
+
+    .back {
+      font-size: 13px;
+      color: #42a5f5;
+      text-decoration: none;
+      opacity: 0.8;
+    }
+
+    .back:hover { opacity: 1; }
+
+    .brand {
+      margin-top: 12px;
+      font-size: 12px;
+      opacity: 0.35;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>夏日清凉小风扇</h1>
+    <p class="subtitle">除了没有风，什么都好！</p>
+
+    <button class="theme-btn" id="themeBtn" title="切换主题">☀️</button>
+    <button class="sound-btn" id="soundBtn" title="风声开关">🔊</button>
+
+    <div class="fan-wrap">
+      <div class="fan-head">
+        <div class="fan-grille"></div>
+        <div class="fan-blades" id="blades">
+          <div class="blade"></div>
+          <div class="blade"></div>
+          <div class="blade"></div>
+        </div>
+        <div class="fan-hub"></div>
+      </div>
+      <div class="fan-neck"></div>
+      <div class="fan-base"></div>
+      <div class="wind" id="wind">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn power-off active" id="powerOff" data-action="off">关</button>
+      <button class="ctrl-btn power-on" id="powerOn" data-action="on">开</button>
+      <button class="ctrl-btn speed" data-speed="1">1</button>
+      <button class="ctrl-btn speed" data-speed="2">2</button>
+      <button class="ctrl-btn speed" data-speed="3">3</button>
+    </div>
+
+    <a class="back" href="index.html">← 返回清凉站</a>
+    <p class="brand">Summer Cool Fan</p>
+  </div>
+
+  <script>
+    const blades = document.getElementById('blades');
+    const wind = document.getElementById('wind');
+    const powerOff = document.getElementById('powerOff');
+    const powerOn = document.getElementById('powerOn');
+    const speedBtns = document.querySelectorAll('.ctrl-btn.speed');
+    const themeBtn = document.getElementById('themeBtn');
+    const soundBtn = document.getElementById('soundBtn');
+
+    let isOn = false;
+    let speed = 0;
+    let soundEnabled = true;
+
+    const fanAudio = {
+      ctx: null,
+      noise: null,
+      filter: null,
+      gain: null,
+
+      init() {
+        if (this.ctx) return;
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+        const len = this.ctx.sampleRate * 2;
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.02 * white) / 1.02;
+          data[i] = last * 4;
+        }
+
+        this.noise = this.ctx.createBufferSource();
+        this.noise.buffer = buf;
+        this.noise.loop = true;
+
+        this.filter = this.ctx.createBiquadFilter();
+        this.filter.type = 'bandpass';
+        this.filter.Q.value = 0.6;
+
+        this.gain = this.ctx.createGain();
+        this.gain.gain.value = 0;
+
+        this.noise.connect(this.filter);
+        this.filter.connect(this.gain);
+        this.gain.connect(this.ctx.destination);
+        this.noise.start();
+      },
+
+      config(level) {
+        return ({ 1: { vol: 0.06, freq: 320, q: 0.5 }, 2: { vol: 0.11, freq: 520, q: 0.7 }, 3: { vol: 0.18, freq: 780, q: 0.9 } })[level] || { vol: 0.06, freq: 320, q: 0.5 };
+      },
+
+      async play(level) {
+        this.init();
+        if (this.ctx.state === 'suspended') await this.ctx.resume();
+        const c = this.config(level);
+        const t = this.ctx.currentTime;
+        this.filter.frequency.setTargetAtTime(c.freq, t, 0.08);
+        this.filter.Q.setTargetAtTime(c.q, t, 0.08);
+        this.gain.gain.cancelScheduledValues(t);
+        this.gain.gain.setValueAtTime(this.gain.gain.value, t);
+        this.gain.gain.linearRampToValueAtTime(c.vol, t + 0.35);
+      },
+
+      async setLevel(level) {
+        if (!this.ctx) return;
+        const c = this.config(level);
+        const t = this.ctx.currentTime;
+        this.filter.frequency.setTargetAtTime(c.freq, t, 0.12);
+        this.filter.Q.setTargetAtTime(c.q, t, 0.12);
+        this.gain.gain.setTargetAtTime(c.vol, t, 0.12);
+      },
+
+      stop() {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.gain.gain.cancelScheduledValues(t);
+        this.gain.gain.setValueAtTime(this.gain.gain.value, t);
+        this.gain.gain.linearRampToValueAtTime(0, t + 0.25);
+      }
+    };
+
+    function syncSound() {
+      if (!soundEnabled || !isOn || speed === 0) {
+        fanAudio.stop();
+        return;
+      }
+      if (fanAudio.ctx && fanAudio.gain.gain.value > 0.001) {
+        fanAudio.setLevel(speed);
+      } else {
+        fanAudio.play(speed);
+      }
+    }
+
+    function setFan(on, spd) {
+      isOn = on;
+      speed = on ? spd : 0;
+
+      powerOff.classList.toggle('active', !isOn);
+      powerOn.classList.toggle('active', isOn);
+
+      speedBtns.forEach(btn => {
+        btn.classList.toggle('active', isOn && btn.dataset.speed === String(speed));
+      });
+
+      blades.className = 'fan-blades';
+      wind.classList.remove('active');
+
+      if (isOn && speed > 0) {
+        blades.classList.add('spinning', 'speed-' + speed);
+        wind.classList.add('active');
+      }
+
+      syncSound();
+    }
+
+    powerOff.addEventListener('click', () => setFan(false, 0));
+
+    powerOn.addEventListener('click', () => setFan(true, speed || 1));
+
+    speedBtns.forEach(btn => {
+      btn.addEventListener('click', () => setFan(true, Number(btn.dataset.speed)));
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      soundBtn.classList.toggle('muted', !soundEnabled);
+      syncSound();
+    });
+
+    themeBtn.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      themeBtn.textContent = document.body.classList.contains('dark') ? '🌙' : '☀️';
+    });
+  </script>
+</body>
+</html>

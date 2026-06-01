@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>便携小电视</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0a0a0a;
+      color: #ccc;
+      padding: 24px;
+    }
+
+    .page { text-align: center; width: 100%; max-width: 480px; }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 500;
+      color: #888;
+      margin-bottom: 40px;
+      letter-spacing: 2px;
+    }
+
+    .scene { position: relative; margin-bottom: 40px; }
+
+    .stand {
+      width: 280px;
+      height: 8px;
+      background: #e0e0e0;
+      margin: 0 auto;
+      border-radius: 2px;
+      position: relative;
+    }
+
+    .stand::before,
+    .stand::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      width: 3px;
+      height: 60px;
+      background: #e0e0e0;
+    }
+
+    .stand::before { left: 60px; transform: rotate(-8deg); transform-origin: bottom; }
+    .stand::after { right: 60px; transform: rotate(8deg); transform-origin: bottom; }
+
+    .shelf {
+      width: 320px;
+      height: 6px;
+      background: #d0d0d0;
+      margin: 0 auto 20px;
+      border-radius: 2px;
+    }
+
+    .tv { width: 300px; margin: 0 auto 20px; position: relative; }
+
+    .antenna {
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 30px;
+    }
+
+    .antenna span {
+      display: block;
+      width: 3px;
+      height: 45px;
+      background: #555;
+      border-radius: 2px;
+      transform-origin: bottom center;
+    }
+
+    .antenna span:first-child { transform: rotate(-25deg); }
+    .antenna span:last-child { transform: rotate(25deg); }
+
+    .tv-body {
+      background: #2a2a2a;
+      border-radius: 16px;
+      padding: 16px 16px 20px;
+      display: flex;
+      gap: 12px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    }
+
+    .screen-wrap { flex: 1; position: relative; }
+
+    .tv-progress {
+      margin-top: 8px;
+      opacity: 0.25;
+      transition: opacity 0.2s;
+    }
+
+    .tv-progress.active { opacity: 1; }
+
+    .tv-progress-track {
+      height: 5px;
+      background: #151515;
+      border-radius: 3px;
+      overflow: hidden;
+      border: 1px solid #222;
+    }
+
+    .tv-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #b71c1c, #e53935);
+      border-radius: 2px;
+      transition: width 0.35s linear;
+    }
+
+    .screen {
+      width: 100%;
+      aspect-ratio: 4/3;
+      background: #111;
+      border-radius: 8px;
+      border: 3px solid #1a1a1a;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .screen-content {
+      position: absolute;
+      inset: 0;
+    }
+
+    .channel-view {
+      position: absolute;
+      inset: 0;
+      visibility: hidden;
+      opacity: 0;
+    }
+
+    .channel-view.active {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    .channel-view iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    #chMedia {
+      overflow: hidden;
+    }
+
+    #biliFrame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .mood-scene {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #0f1520 0%, #1a2438 45%, #0d1118 100%);
+      position: relative;
+      overflow: hidden;
+      transition: filter 0.15s;
+    }
+
+    .mood-moon {
+      position: absolute;
+      top: 14%;
+      right: 18%;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #e8eef5, #9aabbc);
+      box-shadow: 0 0 20px rgba(200, 220, 255, 0.25);
+      opacity: 0.7;
+    }
+
+    .mood-window {
+      position: absolute;
+      bottom: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 72%;
+      height: 55%;
+      border: 2px solid #3a4555;
+      border-radius: 2px;
+      background: linear-gradient(180deg, #1e2a3a 0%, #141c28 100%);
+      box-shadow: inset 0 0 30px rgba(0,0,0,0.5);
+    }
+
+    .mood-window::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 2px;
+      height: 100%;
+      background: #3a4555;
+      transform: translateX(-50%);
+    }
+
+    .mood-window::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: #3a4555;
+      transform: translateY(-50%);
+    }
+
+    .mood-rain span {
+      position: absolute;
+      width: 1px;
+      height: 12px;
+      background: linear-gradient(transparent, rgba(180, 200, 230, 0.5));
+      animation: rain 0.7s linear infinite;
+    }
+
+    @keyframes rain {
+      to { transform: translateY(120px); opacity: 0; }
+    }
+
+    .mood-figure {
+      position: absolute;
+      bottom: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 36px;
+    }
+
+    .mood-figure::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #2a3545;
+    }
+
+    .mood-figure::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 18px;
+      height: 22px;
+      border-radius: 8px 8px 2px 2px;
+      background: #2a3545;
+    }
+
+    .mood-text {
+      position: absolute;
+      bottom: 8%;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 9px;
+      color: rgba(160, 180, 210, 0.55);
+      letter-spacing: 2px;
+    }
+
+    .static {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      background: repeating-conic-gradient(#333 0% 25%, #555 0% 50%) 0 0 / 4px 4px;
+      animation: tv-static 0.1s steps(4) infinite;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .screen.off .static { opacity: 0.35; }
+
+    @keyframes tv-static {
+      to { transform: translate(4px, 4px); }
+    }
+
+    .scanline {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .side-panel {
+      width: 52px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .speaker {
+      flex: 1;
+      background: repeating-linear-gradient(0deg, #333 0px, #333 2px, #2a2a2a 2px, #2a2a2a 4px);
+      border-radius: 4px;
+      min-height: 48px;
+    }
+
+    .slider-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .slider-label {
+      font-size: 7px;
+      color: #666;
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+
+    .slider-track {
+      height: 18px;
+      background: #333;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    .slider-track input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 4px;
+      background: #555;
+      border-radius: 2px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slider-track input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #aaa;
+      box-shadow: 0 0 4px rgba(0,0,0,0.4);
+    }
+
+    .slider-track input[type="range"]::-moz-range-thumb {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #aaa;
+      border: none;
+    }
+
+    .indicators {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: auto;
+    }
+
+    .indicator {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 7px;
+      color: #666;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #333;
+      flex-shrink: 0;
+    }
+
+    .dot.green.on { background: #4caf50; box-shadow: 0 0 6px #4caf50; }
+    .dot.red.on { background: #f44336; box-shadow: 0 0 6px #f44336; }
+
+    .balloon {
+      position: absolute;
+      top: 30%;
+      right: 15%;
+      width: 50px;
+      height: 60px;
+      animation: float 4s ease-in-out infinite;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .balloon-body {
+      width: 50px;
+      height: 55px;
+      background: radial-gradient(circle at 35% 30%, #ffcdd2, #ef9a9a);
+      border-radius: 50% 50% 50% 50% / 55% 55% 45% 45%;
+      opacity: 0.85;
+    }
+
+    .balloon-string {
+      width: 1px;
+      height: 30px;
+      background: #888;
+      margin: 0 auto;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-12px) rotate(2deg); }
+    }
+
+    .controls {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .tv-btn {
+      padding: 10px 24px;
+      border-radius: 24px;
+      border: 1px solid #444;
+      background: #1a1a1a;
+      color: #aaa;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tv-btn:hover:not(:disabled) { border-color: #666; color: #ddd; }
+    .tv-btn.active { background: #ef5350; border-color: #ef5350; color: #fff; }
+    .tv-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .channel-hint {
+      display: none;
+    }
+
+    .back {
+      font-size: 13px;
+      color: #7e57c2;
+      text-decoration: none;
+      opacity: 0.7;
+    }
+
+    .back:hover { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>便携小电视</h1>
+
+    <div class="scene">
+      <div class="balloon">
+        <div class="balloon-body"></div>
+        <div class="balloon-string"></div>
+      </div>
+
+      <div class="tv">
+        <div class="antenna"><span></span><span></span></div>
+        <div class="tv-body">
+          <div class="screen-wrap">
+            <div class="screen off" id="screen">
+              <div class="screen-content" id="screenContent">
+                <div class="channel-view active" id="ch1">
+                  <div class="mood-scene">
+                    <div class="mood-moon"></div>
+                    <div class="mood-window">
+                      <div class="mood-rain" id="rain"></div>
+                    </div>
+                    <div class="mood-figure"></div>
+                    <p class="mood-text">雨夜 · 独自等候</p>
+                  </div>
+                </div>
+                <div class="channel-view" id="chMedia">
+                  <iframe id="biliFrame" title="视频播放" scrolling="no" frameborder="0"
+                    referrerpolicy="no-referrer"
+                    sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-presentation"
+                    allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+                    allowfullscreen></iframe>
+                </div>
+              </div>
+              <div class="static"></div>
+              <div class="scanline"></div>
+            </div>
+            <div class="tv-progress" id="tvProgress">
+              <div class="tv-progress-track">
+                <div class="tv-progress-fill" id="progressFill"></div>
+              </div>
+            </div>
+          </div>
+          <div class="side-panel">
+            <div class="speaker"></div>
+            <div class="slider-wrap">
+              <span class="slider-label">亮度</span>
+              <div class="slider-track">
+                <input type="range" id="brightness" min="35" max="100" value="85">
+              </div>
+            </div>
+            <div class="slider-wrap">
+              <span class="slider-label">音量</span>
+              <div class="slider-track">
+                <input type="range" id="volume" min="10" max="100" value="65">
+              </div>
+            </div>
+            <div class="indicators">
+              <div class="indicator"><div class="dot green" id="powerDot"></div> Power</div>
+              <div class="indicator"><div class="dot red" id="standbyDot"></div> Standby</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="shelf"></div>
+      <div class="stand"></div>
+    </div>
+
+    <p class="channel-hint" id="channelHint">电视已关闭</p>
+
+    <div class="controls">
+      <button class="tv-btn" id="powerBtn">电源</button>
+      <button class="tv-btn" id="channelBtn" disabled>换台</button>
+    </div>
+
+    <a class="back" href="index.html">← 返回清凉站</a>
+  </div>
+
+  <script>
+    const CHANNELS = [
+      { name: '嗜好 · 颜人中', type: 'bilibili', bvid: 'BV15J411M7DD', aid: 68733288, cid: 119117976, duration: 285 },
+      { name: '告白气球 · 周杰伦', type: 'bilibili', bvid: 'BV1mL411E7Fb', aid: 462257295, cid: 388362578, duration: 211 },
+      { name: '喜羊羊与灰太狼 · 第一集', type: 'bilibili', bvid: 'BV1rbBeYvEsM', aid: 113525498315219, cid: 26900432644, duration: 814 },
+    ];
+
+    let isOn = false;
+    let channelIdx = 0;
+    let volume = 65;
+    let brightness = 85;
+    let rainAudio = null;
+    let playingKey = null;
+    let progressTimer = null;
+    let progressElapsed = 0;
+    let progressDuration = 0;
+
+    const screen = document.getElementById('screen');
+    const moodScene = document.querySelector('.mood-scene');
+    const powerDot = document.getElementById('powerDot');
+    const standbyDot = document.getElementById('standbyDot');
+    const powerBtn = document.getElementById('powerBtn');
+    const channelBtn = document.getElementById('channelBtn');
+    const brightnessInput = document.getElementById('brightness');
+    const volumeInput = document.getElementById('volume');
+    const biliFrame = document.getElementById('biliFrame');
+    const tvProgress = document.getElementById('tvProgress');
+    const progressFill = document.getElementById('progressFill');
+    const channelViews = [
+      document.getElementById('ch1'),
+      document.getElementById('chMedia'),
+    ];
+
+    function updateProgressUI() {
+      var pct = progressDuration > 0 ? Math.min(100, (progressElapsed / progressDuration) * 100) : 0;
+      progressFill.style.width = pct + '%';
+      tvProgress.classList.toggle('active', isOn);
+    }
+
+    function resetProgress() {
+      progressElapsed = 0;
+      updateProgressUI();
+    }
+
+    function stopProgress() {
+      if (progressTimer) {
+        clearInterval(progressTimer);
+        progressTimer = null;
+      }
+    }
+
+    function startProgress(ch) {
+      stopProgress();
+      resetProgress();
+      if (!isOn || !ch) return;
+
+      progressDuration = ch.duration || 180;
+      progressTimer = setInterval(function () {
+        if (!isOn) {
+          stopProgress();
+          return;
+        }
+        progressElapsed += 1;
+        if (progressElapsed >= progressDuration) {
+          progressElapsed = 0;
+        }
+        updateProgressUI();
+      }, 1000);
+      updateProgressUI();
+    }
+
+    function syncProgressFromMessage(data) {
+      if (!data || typeof data !== 'object') return;
+      var cur = data.currentTime != null ? data.currentTime : (data.time != null ? data.time : (data.curTime != null ? data.curTime : data.playbackTime));
+      var dur = data.duration != null ? data.duration : (data.totalTime != null ? data.totalTime : data.videoDuration);
+      if (typeof cur === 'number' && cur >= 0) progressElapsed = cur;
+      if (typeof dur === 'number' && dur > 0) progressDuration = dur;
+      updateProgressUI();
+    }
+
+    window.addEventListener('message', function (e) {
+      if (!e.origin || e.origin.indexOf('bilibili.com') === -1) return;
+      if (!isOn || CHANNELS[channelIdx].type !== 'bilibili') return;
+      try {
+        var data = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        if (Array.isArray(data) && data.length >= 2) {
+          syncProgressFromMessage({ currentTime: data[0], duration: data[1] });
+          return;
+        }
+        syncProgressFromMessage(data);
+        if (data && data.data) syncProgressFromMessage(data.data);
+      } catch (err) {}
+    });
+
+    function initRain() {
+      const rain = document.getElementById('rain');
+      for (let i = 0; i < 24; i++) {
+        const drop = document.createElement('span');
+        drop.style.left = Math.random() * 100 + '%';
+        drop.style.top = -(Math.random() * 40) + 'px';
+        drop.style.animationDelay = Math.random() * 0.7 + 's';
+        drop.style.animationDuration = (0.4 + Math.random() * 0.5) + 's';
+        rain.appendChild(drop);
+      }
+    }
+
+    function isMoodChannel() {
+      return false;
+    }
+
+    function applyBrightness() {
+      if (!moodScene) return;
+      moodScene.style.filter = '';
+    }
+
+    function applyVolume() {
+      syncRainSound();
+    }
+
+    function mediaKey(ch) {
+      return ch.bvid + ':' + ch.cid;
+    }
+
+    function biliUrl(ch, player) {
+      var base = player === 'mobile'
+        ? 'https://www.bilibili.com/blackboard/html5mobileplayer.html'
+        : 'https://player.bilibili.com/player.html';
+      var q = [
+        'isOutside=true',
+        'bvid=' + encodeURIComponent(ch.bvid),
+        'aid=' + ch.aid,
+        'cid=' + ch.cid,
+        'page=1',
+        'p=1',
+        'autoplay=1',
+        'danmaku=0',
+        'muted=0',
+        'hideCoverInfo=1',
+      ].join('&');
+      return base + '?' + q;
+    }
+
+    function stopVideo() {
+      playingKey = null;
+      biliFrame.removeAttribute('src');
+      biliFrame.src = 'about:blank';
+    }
+
+    function playVideo(ch) {
+      var key = mediaKey(ch);
+      if (playingKey === key && biliFrame.src && biliFrame.src !== 'about:blank') return;
+      stopVideo();
+      playingKey = key;
+      setTimeout(function () {
+        if (playingKey !== key || !isOn || CHANNELS[channelIdx].bvid !== ch.bvid) return;
+        biliFrame.src = biliUrl(ch, 'official');
+      }, 120);
+    }
+
+    function syncRainSound() {
+      if (!rainAudio) return;
+      const ctx = rainAudio.ctx;
+      const t = ctx.currentTime;
+      const target = 0;
+      rainAudio.gain.gain.cancelScheduledValues(t);
+      rainAudio.gain.gain.setValueAtTime(rainAudio.gain.gain.value, t);
+      rainAudio.gain.gain.linearRampToValueAtTime(target, t + 0.3);
+    }
+
+    function initRainAudio() {
+      if (rainAudio) return;
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const len = ctx.sampleRate * 2;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const white = Math.random() * 2 - 1;
+        last = (last + 0.02 * white) / 1.02;
+        data[i] = last * 2.5;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buf;
+      noise.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 800;
+      filter.Q.value = 0.3;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(ctx.destination);
+      noise.start();
+      rainAudio = { ctx, gain };
+    }
+
+    function playCurrentChannel() {
+      if (!isOn) return;
+      initRainAudio();
+      if (rainAudio.ctx.state === 'suspended') rainAudio.ctx.resume();
+
+      channelViews[0].classList.remove('active');
+      channelViews[1].classList.add('active');
+
+      applyBrightness();
+      syncRainSound();
+      playVideo(CHANNELS[channelIdx]);
+      startProgress(CHANNELS[channelIdx]);
+    }
+
+    function stopAllMedia() {
+      stopVideo();
+      stopProgress();
+      resetProgress();
+      syncRainSound();
+    }
+
+    function render() {
+      screen.classList.toggle('off', !isOn);
+      powerDot.classList.toggle('on', isOn);
+      standbyDot.classList.toggle('on', !isOn);
+      powerBtn.classList.toggle('active', isOn);
+      channelBtn.disabled = !isOn;
+
+      if (!isOn) {
+        stopAllMedia();
+        channelViews.forEach(function (v) { v.classList.remove('active'); });
+        tvProgress.classList.remove('active');
+        return;
+      }
+
+      playCurrentChannel();
+    }
+
+    powerBtn.addEventListener('click', function () {
+      isOn = !isOn;
+      if (isOn) channelIdx = 0;
+      render();
+    });
+
+    channelBtn.addEventListener('click', function () {
+      if (!isOn) return;
+      stopVideo();
+      channelIdx = (channelIdx + 1) % 3;
+      render();
+    });
+
+    brightnessInput.addEventListener('input', function () {
+      brightness = Number(brightnessInput.value);
+      applyBrightness();
+    });
+
+    volumeInput.addEventListener('input', function () {
+      volume = Number(volumeInput.value);
+      applyVolume();
+    });
+
+    initRain();
+    applyBrightness();
+  </script>
+</body>
+</html>

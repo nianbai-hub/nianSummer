@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>夏日清凉站</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(160deg, #e0f7fa 0%, #b3e5fc 40%, #81d4fa 100%);
+      padding: 24px;
+      overflow-x: hidden;
+    }
+
+    .bg-bubbles {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 0;
+    }
+
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+      animation: float linear infinite;
+    }
+
+    .bubble:nth-child(1) { width: 80px; height: 80px; left: 10%; animation-duration: 12s; animation-delay: 0s; }
+    .bubble:nth-child(2) { width: 120px; height: 120px; left: 70%; animation-duration: 16s; animation-delay: 2s; }
+    .bubble:nth-child(3) { width: 60px; height: 60px; left: 40%; animation-duration: 10s; animation-delay: 4s; }
+    .bubble:nth-child(4) { width: 100px; height: 100px; left: 85%; animation-duration: 14s; animation-delay: 1s; }
+    .bubble:nth-child(5) { width: 50px; height: 50px; left: 25%; animation-duration: 11s; animation-delay: 3s; }
+
+    @keyframes float {
+      0% { transform: translateY(100vh) scale(0.8); opacity: 0; }
+      10% { opacity: 0.6; }
+      90% { opacity: 0.6; }
+      100% { transform: translateY(-120px) scale(1.1); opacity: 0; }
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      max-width: 420px;
+      width: 100%;
+    }
+
+    .header {
+      margin-bottom: 48px;
+    }
+
+    .header-icon {
+      font-size: 64px;
+      display: block;
+      margin-bottom: 16px;
+      animation: sway 3s ease-in-out infinite;
+    }
+
+    @keyframes sway {
+      0%, 100% { transform: rotate(-5deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #01579b;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #0277bd;
+      opacity: 0.85;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card-btn {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      width: 100%;
+      padding: 20px 24px;
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-btn:active {
+      transform: translateY(0);
+    }
+
+    .card-btn .icon {
+      font-size: 40px;
+      flex-shrink: 0;
+      width: 56px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .card-btn .info {
+      text-align: left;
+      flex: 1;
+    }
+
+    .card-btn .title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .card-btn .desc {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.85);
+    }
+
+    .card-btn .arrow {
+      font-size: 20px;
+      color: rgba(255, 255, 255, 0.7);
+      flex-shrink: 0;
+    }
+
+    .fan {
+      background: linear-gradient(135deg, #42a5f5, #1e88e5);
+    }
+
+    .ac {
+      background: linear-gradient(135deg, #26c6da, #00acc1);
+    }
+
+    .tv {
+      background: linear-gradient(135deg, #7e57c2, #5e35b1);
+    }
+
+    .message {
+      background: linear-gradient(135deg, #ff8a65, #f4511e);
+    }
+
+    footer {
+      position: relative;
+      z-index: 1;
+      margin-top: 48px;
+      font-size: 12px;
+      color: #0277bd;
+      opacity: 0.6;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-bubbles">
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+  </div>
+
+  <div class="container">
+    <header class="header">
+      <span class="header-icon">🧊</span>
+      <h1>夏日清凉站</h1>
+      <p class="subtitle">选一个，给夏天降降温</p>
+    </header>
+
+    <div class="cards">
+      <a class="card-btn fan" href="fan.html">
+        <span class="icon">🌀</span>
+        <span class="info">
+          <span class="title">免费小风扇</span>
+          <span class="desc">夏日清凉小风扇，除了没有风什么都好</span>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+
+      <a class="card-btn ac" href="ac.html">
+        <span class="icon">❄️</span>
+        <span class="info">
+          <span class="title">免费小空调</span>
+          <span class="desc">打开空调，感受虚拟的26°C</span>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+
+      <a class="card-btn tv" href="tv.html">
+        <span class="icon">📺</span>
+        <span class="info">
+          <span class="title">免费小电视</span>
+          <span class="desc">打开电视，看看今天有什么节目</span>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+
+      <a class="card-btn message" href="message.html">
+        <span class="icon">💌</span>
+        <span class="info">
+          <span class="title">对你有话说</span>
+          <span class="desc">有些话，想单独说给你听</span>
+        </span>
+        <span class="arrow">→</span>
+      </a>
+    </div>
+
+    <footer>点击按钮即可跳转</footer>
+  </div>
+</body>
+</html>

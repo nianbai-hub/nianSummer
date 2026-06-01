@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>便携小空调</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      padding: 24px;
+    }
+
+    .page { text-align: center; max-width: 380px; width: 100%; }
+
+    h1 { font-size: 26px; font-weight: 600; margin-bottom: 8px; }
+
+    .tip {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 32px;
+    }
+
+    .tip-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 32px;
+    }
+
+    .tip-row .tip {
+      margin-bottom: 0;
+    }
+
+    .sound-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      opacity: 0.65;
+      transition: opacity 0.2s;
+      padding: 2px;
+    }
+
+    .sound-btn:hover { opacity: 1; }
+    .sound-btn.muted { opacity: 0.3; }
+
+    .unit {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 36px;
+      min-height: 100px;
+    }
+
+    .energy-label {
+      width: 36px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .energy-label span {
+      display: block;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    .energy-label span:nth-child(1) { background: #4caf50; width: 100%; }
+    .energy-label span:nth-child(2) { background: #8bc34a; width: 85%; }
+    .energy-label span:nth-child(3) { background: #ffeb3b; width: 70%; }
+    .energy-label span:nth-child(4) { background: #ff9800; width: 55%; }
+    .energy-label span:nth-child(5) { background: #f44336; width: 40%; }
+
+    .display {
+      flex: 1;
+      text-align: left;
+    }
+
+    .temp {
+      font-size: 48px;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .temp span { font-size: 24px; vertical-align: super; }
+
+    .status {
+      font-size: 13px;
+      color: #999;
+      margin-top: 4px;
+    }
+
+    .status.on-cool { color: #29b6f6; }
+    .status.on-heat { color: #ff7043; }
+
+    .air-flow {
+      position: absolute;
+      bottom: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .air-flow.active { opacity: 0.5; }
+
+    .air-flow span {
+      width: 3px;
+      height: 16px;
+      border-radius: 2px;
+      animation: flow 0.6s ease-in-out infinite;
+    }
+
+    .air-flow.cool span { background: #81d4fa; }
+    .air-flow.heat span { background: #ffab91; }
+    .air-flow span:nth-child(2) { animation-delay: 0.1s; }
+    .air-flow span:nth-child(3) { animation-delay: 0.2s; }
+    .air-flow span:nth-child(4) { animation-delay: 0.3s; }
+    .air-flow span:nth-child(5) { animation-delay: 0.4s; }
+
+    @keyframes flow {
+      0%, 100% { transform: scaleY(0.5); opacity: 0.3; }
+      50% { transform: scaleY(1.2); opacity: 1; }
+    }
+
+    .unit-wrap { position: relative; margin-bottom: 36px; }
+
+    .panel {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    .mode-btn {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+      transition: transform 0.15s;
+    }
+
+    .mode-btn:active { transform: scale(0.92); }
+
+    .mode-btn.cool { background: #29b6f6; color: #fff; }
+    .mode-btn.power { background: #ef5350; color: #fff; width: 64px; height: 64px; font-size: 26px; }
+    .mode-btn.heat { background: #ff7043; color: #fff; }
+
+    .mode-btn.active { box-shadow: 0 0 0 3px rgba(0,0,0,0.15), 0 3px 12px rgba(0,0,0,0.12); }
+
+    .temp-ctrl {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .temp-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid #ddd;
+      background: #fff;
+      cursor: pointer;
+      font-size: 16px;
+      color: #666;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      transition: background 0.15s;
+    }
+
+    .temp-btn:hover { background: #f0f0f0; }
+    .temp-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    .back {
+      font-size: 13px;
+      color: #26c6da;
+      text-decoration: none;
+      opacity: 0.8;
+      margin-top: 32px;
+      display: inline-block;
+    }
+
+    .back:hover { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>便携小空调</h1>
+    <div class="tip-row">
+      <p class="tip">💡 Tip: 为你的夏日带来清凉！</p>
+      <button class="sound-btn" id="soundBtn" title="提示音开关">🔊</button>
+    </div>
+
+    <div class="unit-wrap">
+      <div class="unit">
+        <div class="energy-label">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="display">
+          <div class="temp" id="tempDisplay">26<span>°C</span></div>
+          <div class="status" id="statusText">已关闭</div>
+        </div>
+      </div>
+      <div class="air-flow" id="airFlow">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <button class="mode-btn cool" id="coolBtn" title="制冷">❄️</button>
+      <button class="mode-btn power" id="powerBtn" title="开关">⏻</button>
+      <button class="mode-btn heat" id="heatBtn" title="制热">☀️</button>
+    </div>
+
+    <div class="temp-ctrl">
+      <button class="temp-btn" id="tempUp">︿</button>
+      <button class="temp-btn" id="tempDown">﹀</button>
+    </div>
+
+    <a class="back" href="index.html">← 返回清凉站</a>
+  </div>
+
+  <script>
+    let power = false;
+    let mode = null;
+    let temp = 26;
+    let soundEnabled = true;
+
+    const tempDisplay = document.getElementById('tempDisplay');
+    const statusText = document.getElementById('statusText');
+    const airFlow = document.getElementById('airFlow');
+    const powerBtn = document.getElementById('powerBtn');
+    const coolBtn = document.getElementById('coolBtn');
+    const heatBtn = document.getElementById('heatBtn');
+    const tempUp = document.getElementById('tempUp');
+    const tempDown = document.getElementById('tempDown');
+    const soundBtn = document.getElementById('soundBtn');
+
+    const acAudio = {
+      ctx: null,
+      humGain: null,
+      humFilter: null,
+      noise: null,
+
+      init() {
+        if (this.ctx) return;
+        this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+
+        const len = this.ctx.sampleRate * 2;
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const white = Math.random() * 2 - 1;
+          last = (last + 0.015 * white) / 1.015;
+          data[i] = last * 3;
+        }
+
+        this.noise = this.ctx.createBufferSource();
+        this.noise.buffer = buf;
+        this.noise.loop = true;
+
+        this.humFilter = this.ctx.createBiquadFilter();
+        this.humFilter.type = 'lowpass';
+        this.humFilter.frequency.value = 280;
+
+        this.humGain = this.ctx.createGain();
+        this.humGain.gain.value = 0;
+
+        this.noise.connect(this.humFilter);
+        this.humFilter.connect(this.humGain);
+        this.humGain.connect(this.ctx.destination);
+        this.noise.start();
+      },
+
+      async resume() {
+        this.init();
+        if (this.ctx.state === 'suspended') await this.ctx.resume();
+      },
+
+      beep(type) {
+        if (!soundEnabled) return;
+        this.resume().then(() => {
+          const t = this.ctx.currentTime;
+          const cfg = {
+            powerOn:  { freq: 880,  end: 1100, dur: 0.18, vol: 0.07 },
+            powerOff: { freq: 520,  end: 360,  dur: 0.22, vol: 0.06 },
+            cool:     { freq: 1400, end: 1600, dur: 0.12, vol: 0.05 },
+            heat:     { freq: 640,  end: 780,  dur: 0.12, vol: 0.05 },
+            tickUp:   { freq: 1040, end: 1040, dur: 0.06, vol: 0.04 },
+            tickDown: { freq: 780,  end: 780,  dur: 0.06, vol: 0.04 },
+          }[type];
+          if (!cfg) return;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type === 'powerOff' ? 'sine' : 'triangle';
+          osc.frequency.setValueAtTime(cfg.freq, t);
+          osc.frequency.linearRampToValueAtTime(cfg.end, t + cfg.dur);
+          gain.gain.setValueAtTime(cfg.vol, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + cfg.dur);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(t);
+          osc.stop(t + cfg.dur + 0.02);
+        });
+      },
+
+      syncHum() {
+        if (!soundEnabled || !power || !mode) {
+          this.stopHum();
+          return;
+        }
+        this.resume().then(() => {
+          const t = this.ctx.currentTime;
+          const cfg = mode === 'cool'
+            ? { vol: 0.035, freq: 240 }
+            : { vol: 0.04, freq: 320 };
+          this.humFilter.frequency.setTargetAtTime(cfg.freq, t, 0.15);
+          this.humGain.gain.cancelScheduledValues(t);
+          this.humGain.gain.setValueAtTime(this.humGain.gain.value, t);
+          this.humGain.gain.linearRampToValueAtTime(cfg.vol, t + 0.4);
+        });
+      },
+
+      stopHum() {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.humGain.gain.cancelScheduledValues(t);
+        this.humGain.gain.setValueAtTime(this.humGain.gain.value, t);
+        this.humGain.gain.linearRampToValueAtTime(0, t + 0.3);
+      }
+    };
+
+    function render() {
+      tempDisplay.innerHTML = temp + '<span>°C</span>';
+      coolBtn.classList.toggle('active', mode === 'cool');
+      heatBtn.classList.toggle('active', mode === 'heat');
+      airFlow.className = 'air-flow';
+
+      if (!power) {
+        statusText.textContent = '已关闭';
+        statusText.className = 'status';
+        tempUp.disabled = true;
+        tempDown.disabled = true;
+        acAudio.stopHum();
+        return;
+      }
+
+      tempUp.disabled = false;
+      tempDown.disabled = false;
+
+      if (mode === 'cool') {
+        statusText.textContent = '制冷中 · ' + temp + '°C';
+        statusText.className = 'status on-cool';
+        airFlow.classList.add('active', 'cool');
+      } else if (mode === 'heat') {
+        statusText.textContent = '制热中 · ' + temp + '°C';
+        statusText.className = 'status on-heat';
+        airFlow.classList.add('active', 'heat');
+      } else {
+        statusText.textContent = '已开启 · ' + temp + '°C';
+        statusText.className = 'status';
+      }
+
+      acAudio.syncHum();
+    }
+
+    powerBtn.addEventListener('click', () => {
+      power = !power;
+      if (!power) {
+        mode = null;
+        acAudio.beep('powerOff');
+      } else if (!mode) {
+        mode = 'cool';
+        temp = 21;
+        acAudio.beep('powerOn');
+      } else {
+        acAudio.beep('powerOn');
+      }
+      render();
+    });
+
+    coolBtn.addEventListener('click', () => {
+      if (!power) power = true;
+      if (mode === 'cool') {
+        mode = null;
+      } else {
+        mode = 'cool';
+        temp = 21;
+        acAudio.beep('cool');
+      }
+      render();
+    });
+
+    heatBtn.addEventListener('click', () => {
+      if (!power) power = true;
+      if (mode === 'heat') {
+        mode = null;
+      } else {
+        mode = 'heat';
+        temp = 26;
+        acAudio.beep('heat');
+      }
+      render();
+    });
+
+    tempUp.addEventListener('click', () => {
+      if (power && temp < 30) {
+        temp++;
+        acAudio.beep('tickUp');
+        render();
+      }
+    });
+
+    tempDown.addEventListener('click', () => {
+      if (power && temp > 16) {
+        temp--;
+        acAudio.beep('tickDown');
+        render();
+      }
+    });
+
+    soundBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      soundBtn.classList.toggle('muted', !soundEnabled);
+      if (!soundEnabled) acAudio.stopHum();
+      else render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
